@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 랜덤 학생 뽑기</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+    :root {
+      --blue-900: #073b91;
+      --blue-800: #0752c7;
+      --blue-700: #0b6cff;
+      --blue-500: #2f8cff;
+      --blue-200: #d8eaff;
+      --yellow: #ffe55c;
+      --pink: #ff5fa2;
+      --white: #ffffff;
+      --dark: #06265f;
+      --glass: rgba(255, 255, 255, 0.16);
+      --glass-strong: rgba(255, 255, 255, 0.26);
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(124, 201, 255, 0.7), transparent 28%),
+        radial-gradient(circle at 84% 16%, rgba(255, 229, 92, 0.35), transparent 24%),
+        radial-gradient(circle at 78% 84%, rgba(255, 95, 162, 0.35), transparent 24%),
+        linear-gradient(135deg, #052b78 0%, #0752c7 45%, #1596ff 100%);
+      overflow-x: hidden;
+    }
+
+    .confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .app {
+      width: min(1500px, 96vw);
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(42px, 5vw, 82px);
+      line-height: 1;
+      letter-spacing: -0.05em;
+      text-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: clamp(18px, 1.8vw, 30px);
+      font-weight: 800;
+      color: #eaf5ff;
+      opacity: 0.95;
+    }
+
+    .sound-notice {
+      min-width: 210px;
+      padding: 14px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      font-size: 18px;
+      font-weight: 900;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.35fr 0.9fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      border-radius: 34px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: clamp(24px, 2vw, 36px);
+      letter-spacing: -0.04em;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 240px;
+      resize: vertical;
+      border: 0;
+      outline: none;
+      border-radius: 24px;
+      padding: 22px;
+      font-size: 25px;
+      line-height: 1.5;
+      font-family: inherit;
+      font-weight: 700;
+      color: var(--dark);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    textarea::placeholder { color: #6a88bb; }
+
+    .hint {
+      margin: 12px 0 0;
+      color: #e7f3ff;
+      font-size: 18px;
+      line-height: 1.5;
+      font-weight: 750;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 950;
+      border-radius: 22px;
+      padding: 16px 20px;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+      color: var(--dark);
+      background: var(--white);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+    }
+
+    button:hover { transform: translateY(-2px); filter: brightness(1.04); }
+    button:active { transform: translateY(1px) scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .primary {
+      background: linear-gradient(135deg, #ffe85f 0%, #ffb800 100%);
+      color: #082457;
+    }
+
+    .danger {
+      background: linear-gradient(135deg, #ff8aa8 0%, #ff3d72 100%);
+      color: #fff;
+    }
+
+    .soft {
+      background: rgba(255, 255, 255, 0.9);
+      color: #0b4fac;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 620px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage::before {
+      content: '';
+      position: absolute;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      top: -130px;
+      right: -110px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      font-size: clamp(22px, 2.1vw, 38px);
+      font-weight: 950;
+      color: #fffaad;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      position: relative;
+      z-index: 1;
+    }
+
+    .winner-box {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      min-height: 310px;
+      border-radius: 34px;
+      background: rgba(255, 255, 255, 0.93);
+      border: 8px solid rgba(255, 255, 255, 0.7);
+      color: #073b91;
+      box-shadow: inset 0 0 0 4px rgba(11, 108, 255, 0.18), 0 22px 44px rgba(0, 0, 0, 0.2);
+      padding: 26px;
+      text-align: center;
+    }
+
+    .winner-name {
+      font-size: clamp(72px, 9vw, 150px);
+      line-height: 1.05;
+      font-weight: 1000;
+      letter-spacing: -0.08em;
+      word-break: keep-all;
+      text-shadow: 0 6px 0 rgba(255, 229, 92, 0.7);
+    }
+
+    .winner-name.rolling {
+      animation: pulse 0.18s ease-in-out infinite alternate;
+      color: #0752c7;
+      text-shadow: 0 6px 0 rgba(47, 140, 255, 0.18);
+    }
+
+    .winner-name.done {
+      animation: pop 0.75s cubic-bezier(.16,1.3,.32,1) 1;
+      color: #ff2f72;
+      text-shadow: 0 8px 0 rgba(255, 229, 92, 0.9), 0 18px 28px rgba(0,0,0,0.18);
+    }
+
+    .draw-button {
+      width: 100%;
+      min-height: 96px;
+      margin-top: 22px;
+      border-radius: 30px;
+      font-size: clamp(34px, 4vw, 64px);
+      background: linear-gradient(135deg, #ffef67 0%, #ffb300 52%, #ff7a00 100%);
+      color: #082457;
+      border: 5px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 18px 0 #b65b00, 0 30px 42px rgba(0, 0, 0, 0.28);
+    }
+
+    .draw-button:active {
+      transform: translateY(8px) scale(0.99);
+      box-shadow: 0 10px 0 #b65b00, 0 22px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      border-radius: 22px;
+      padding: 14px 10px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: clamp(32px, 3vw, 52px);
+      line-height: 1;
+      color: var(--yellow);
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 6px;
+      font-size: 17px;
+      font-weight: 900;
+      color: #eaf5ff;
+    }
+
+    .picked-list {
+      display: flex;
+      flex-direction: column;
+      min-height: 620px;
+    }
+
+    .list-box {
+      flex: 1;
+      overflow: auto;
+      padding-right: 6px;
+      max-height: 456px;
+    }
+
+    .empty {
+      margin: 30px 0;
+      padding: 24px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.13);
+      text-align: center;
+      font-size: 24px;
+      font-weight: 900;
+      color: #eaf5ff;
+    }
+
+    .picked-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #073b91;
+      font-size: clamp(24px, 2vw, 34px);
+      font-weight: 950;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+    }
+
+    .picked-item .num {
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #0b6cff;
+      color: #fff;
+      font-size: 20px;
+    }
+
+    .student-preview {
+      margin-top: 18px;
+      max-height: 190px;
+      overflow: auto;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 14px;
+      font-size: 20px;
+      line-height: 1.6;
+      font-weight: 800;
+    }
+
+    .tag {
+      display: inline-block;
+      margin: 4px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      color: #073b91;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .footer-buttons {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(0.98) rotate(-0.4deg); }
+      to { transform: scale(1.04) rotate(0.4deg); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.65) rotate(-5deg); opacity: 0.1; }
+      55% { transform: scale(1.13) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      padding: 14px 22px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease, bottom .2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      bottom: 40px;
+    }
+
+    @media (max-width: 1180px) {
+      .grid { grid-template-columns: 1fr; }
+      .stage, .picked-list { min-height: auto; }
+      header { flex-direction: column; align-items: flex-start; }
+      .sound-notice { align-self: stretch; }
+    }
+
+    @media (max-width: 680px) {
+      .app { padding: 18px 0 28px; }
+      .card { border-radius: 24px; padding: 18px; }
+      textarea { min-height: 180px; font-size: 21px; }
+      button { width: 100%; font-size: 20px; }
+      .stats { grid-template-columns: 1fr; }
+      .winner-box { min-height: 230px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+
+  <main class="app">
+    <header>
+      <div class="title-wrap">
+        <h1>🎲 우리 반 랜덤 뽑기</h1>
+        <p class="subtitle">엑셀 명단을 그대로 붙여넣고, 버튼을 누르면 두구두구 발표자가 나옵니다!</p>
+      </div>
+      <div class="sound-notice">🔊 소리 효과 포함</div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>① 학생 명단 붙여넣기</h2>
+        <textarea id="nameInput" placeholder="엑셀에서 복사한 이름을 여기에 붙여넣으세요.&#10;&#10;예)&#10;김민수&#10;이서연&#10;박지훈&#10;&#10;또는 엑셀 표처럼 여러 열도 가능합니다."></textarea>
+        <p class="hint">줄바꿈, 쉼표, 탭, 엑셀 표 복사까지 자동으로 인식합니다.</p>
+        <div class="button-row">
+          <button class="primary" id="registerBtn">명단 등록</button>
+          <button class="soft" id="sampleBtn">예시 넣기</button>
+          <button class="danger" id="clearAllBtn">전체 삭제</button>
+        </div>
+        <div class="student-preview" id="studentPreview">
+          <span class="tag">명단을 등록해 주세요</span>
+        </div>
+      </div>
+
+      <div class="card stage">
+        <div class="status-line" id="statusLine">준비되면 아래 버튼을 눌러 주세요</div>
+        <div class="winner-box">
+          <div class="winner-name" id="winnerName">READY</div>
+        </div>
+        <button class="draw-button" id="drawBtn">두구두구 뽑기!</button>
+        <div class="stats">
+          <div class="stat"><strong id="totalCount">0</strong><span>전체 학생</span></div>
+          <div class="stat"><strong id="pickedCount">0</strong><span>뽑힌 학생</span></div>
+          <div class="stat"><strong id="remainCount">0</strong><span>남은 학생</span></div>
+        </div>
+      </div>
+
+      <div class="card picked-list">
+        <h2>② 뽑힌 학생 목록</h2>
+        <div class="list-box" id="pickedList">
+          <div class="empty">아직 뽑힌 학생이 없습니다.</div>
+        </div>
+        <div class="footer-buttons">
+          <button class="primary" id="resetPickedBtn">초기화<br><span style="font-size:16px;font-weight:800">뽑힌 학생을 다시 후보로 되돌리기</span></button>
+          <button class="soft" id="copyPickedBtn">뽑힌 목록 복사</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">완료되었습니다</div>
+
+  <script>
+    const input = document.getElementById('nameInput');
+    const registerBtn = document.getElementById('registerBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const drawBtn = document.getElementById('drawBtn');
+    const resetPickedBtn = document.getElementById('resetPickedBtn');
+    const copyPickedBtn = document.getElementById('copyPickedBtn');
+    const winnerName = document.getElementById('winnerName');
+    const statusLine = document.getElementById('statusLine');
+    const totalCount = document.getElementById('totalCount');
+    const pickedCount = document.getElementById('pickedCount');
+    const remainCount = document.getElementById('remainCount');
+    const pickedList = document.getElementById('pickedList');
+    const studentPreview = document.getElementById('studentPreview');
+    const toast = document.getElementById('toast');
+    const canvas = document.getElementById('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let students = [];
+    let picked = [];
+    let isDrawing = false;
+    let audioCtx = null;
+
+    const STORAGE_KEY = 'class_random_picker_blue_pretendard_v1';
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    function parseNames(text) {
+      return [...new Set(
+        text
+          .replace(/\r/g, '\n')
+          .split(/[\n\t,;，、]+/)
+          .map(name => name.trim())
+          .filter(name => name.length > 0)
+      )];
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ students, picked, inputText: input.value }));
+    }
+
+    function load() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        students = Array.isArray(data.students) ? data.students : [];
+        picked = Array.isArray(data.picked) ? data.picked.filter(n => students.includes(n)) : [];
+        input.value = data.inputText || '';
+      } catch (e) {
+        students = [];
+        picked = [];
+      }
+      render();
+    }
+
+    function getRemaining() {
+      return students.filter(name => !picked.includes(name));
+    }
+
+    function render() {
+      totalCount.textContent = students.length;
+      pickedCount.textContent = picked.length;
+      remainCount.textContent = getRemaining().length;
+
+      if (students.length === 0) {
+        studentPreview.innerHTML = '<span class="tag">명단을 등록해 주세요</span>';
+      } else {
+        studentPreview.innerHTML = students.map(name => `<span class="tag">${escapeHTML(name)}</span>`).join('');
+      }
+
+      if (picked.length === 0) {
+        pickedList.innerHTML = '<div class="empty">아직 뽑힌 학생이 없습니다.</div>';
+      } else {
+        pickedList.innerHTML = picked.map((name, index) => `
+          <div class="picked-item">
+            <span class="num">${index + 1}</span>
+            <span>${escapeHTML(name)}</span>
+          </div>
+        `).join('');
+      }
+
+      const remaining = getRemaining().length;
+      drawBtn.disabled = isDrawing || students.length === 0 || remaining === 0;
+      resetPickedBtn.disabled = isDrawing || picked.length === 0;
+      copyPickedBtn.disabled = picked.length === 0;
+
+      if (students.length === 0) {
+        statusLine.textContent = '학생 명단을 먼저 등록해 주세요';
+        winnerName.textContent = 'READY';
+      } else if (remaining === 0 && !isDrawing) {
+        statusLine.textContent = '모든 학생이 한 번씩 뽑혔습니다';
+        winnerName.textContent = '완료!';
+      } else if (!isDrawing && winnerName.textContent === 'READY') {
+        statusLine.textContent = '준비 완료! 뽑기 버튼을 눌러 주세요';
+      }
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[ch]));
+    }
+
+    function registerNames() {
+      const names = parseNames(input.value);
+      students = names;
+      picked = picked.filter(name => students.includes(name));
+      winnerName.textContent = students.length ? 'READY' : 'READY';
+      winnerName.className = 'winner-name';
+      save();
+      render();
+      showToast(`${students.length}명 등록되었습니다`);
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function beep(freq, duration, type = 'sine', volume = 0.06) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(volume, audioCtx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration + 0.02);
+    }
+
+    function drumSound() {
+      beep(150 + Math.random() * 80, 0.045, 'square', 0.035);
+      beep(70 + Math.random() * 30, 0.035, 'triangle', 0.025);
+    }
+
+    function dingdong() {
+      beep(880, 0.18, 'sine', 0.09);
+      setTimeout(() => beep(1174, 0.22, 'sine', 0.09), 170);
+      setTimeout(() => beep(1568, 0.26, 'triangle', 0.075), 380);
+    }
+
+    async function drawStudent() {
+      if (isDrawing) return;
+      const remaining = getRemaining();
+      if (students.length === 0) return showToast('학생 명단을 먼저 등록해 주세요');
+      if (remaining.length === 0) return showToast('모든 학생이 이미 뽑혔습니다. 초기화를 눌러 주세요.');
+
+      ensureAudio();
+      isDrawing = true;
+      drawBtn.disabled = true;
+      statusLine.textContent = '두구두구두구... 과연 누구일까요?';
+      winnerName.className = 'winner-name rolling';
+
+      const duration = 3100;
+      const start = performance.now();
+      let lastSound = 0;
+      let finalName = remaining[Math.floor(Math.random() * remaining.length)];
+
+      function step(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const interval = 45 + progress * progress * 230;
+
+        const randomName = remaining[Math.floor(Math.random() * remaining.length)];
+        winnerName.textContent = randomName;
+
+        if (now - lastSound > interval * 0.72) {
+          drumSound();
+          lastSound = now;
+        }
+
+        if (progress < 1) {
+          setTimeout(() => requestAnimationFrame(step), interval);
+        } else {
+          finishDraw(finalName);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function finishDraw(name) {
+      winnerName.textContent = name;
+      winnerName.className = 'winner-name done';
+      statusLine.textContent = `🎉 축하합니다! ${name} 학생이 뽑혔습니다!`;
+      picked.push(name);
+      isDrawing = false;
+      save();
+      render();
+      dingdong();
+      launchConfetti();
+    }
+
+    function resetPicked() {
+      picked = [];
+      winnerName.textContent = 'READY';
+      winnerName.className = 'winner-name';
+      statusLine.textContent = students.length ? '초기화 완료! 다시 뽑을 수 있습니다' : '학생 명단을 먼저 등록해 주세요';
+      save();
+      render();
+      showToast('뽑힌 학생을 다시 후보로 되돌렸습니다');
+    }
+
+    function clearAll() {
+      if (!confirm('학생 명단과 뽑힌 목록을 모두 삭제할까요?')) return;
+      students = [];
+      picked = [];
+      input.value = '';
+      winnerName.textContent = 'READY';
+      winnerName.className = 'winner-name';
+      save();
+      render();
+      showToast('전체 삭제되었습니다');
+    }
+
+    function copyPicked() {
+      const text = picked.map((name, i) => `${i + 1}. ${name}`).join('\n');
+      navigator.clipboard.writeText(text).then(() => showToast('뽑힌 목록을 복사했습니다'));
+    }
+
+    function putSample() {
+      input.value = `김민수\t이서연\t박지훈\n최유진\t정하늘\t오도윤\n강서준\t한지아\t문하린\n윤도현\t장예나\t신우진`;
+      registerNames();
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth * devicePixelRatio;
+      canvas.height = window.innerHeight * devicePixelRatio;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    }
+
+    let confetti = [];
+    function launchConfetti() {
+      const colors = ['#ffe55c', '#ffffff', '#ff5fa2', '#55d6ff', '#7cff8b', '#ff8c42'];
+      const count = 220;
+      for (let i = 0; i < count; i++) {
+        confetti.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 160,
+          y: window.innerHeight * 0.35 + (Math.random() - 0.5) * 80,
+          vx: (Math.random() - 0.5) * 15,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 10 + 6,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.35,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 120 + Math.random() * 50
+        });
+      }
+      animateConfetti();
+    }
+
+    let confettiAnimating = false;
+    function animateConfetti() {
+      if (confettiAnimating) return;
+      confettiAnimating = true;
+      function frame() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        confetti = confetti.filter(p => p.life > 0);
+        confetti.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.32;
+          p.vx *= 0.99;
+          p.rot += p.vr;
+          p.life--;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(p.life / 130, 0);
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.58);
+          ctx.restore();
+        });
+
+        if (confetti.length > 0) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          confettiAnimating = false;
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    registerBtn.addEventListener('click', registerNames);
+    sampleBtn.addEventListener('click', putSample);
+    clearAllBtn.addEventListener('click', clearAll);
+    drawBtn.addEventListener('click', drawStudent);
+    resetPickedBtn.addEventListener('click', resetPicked);
+    copyPickedBtn.addEventListener('click', copyPicked);
+    input.addEventListener('input', () => {
+      localStorage.setItem(STORAGE_KEY + '_draft', input.value);
+    });
+    window.addEventListener('resize', resizeCanvas);
+
+    resizeCanvas();
+    load();
+  </script>
+</body>
+</html>
